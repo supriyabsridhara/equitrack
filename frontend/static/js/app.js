@@ -182,10 +182,17 @@
     },
 
     async stocks() {
+      const saved = list(await api('/api/stocks/catalog'), 'stocks');
+      const savedHtml = saved.length ? `<section class="panel"><h2>Previously saved stocks</h2>
+        <p class="muted">Browse stocks already stored in EquiTrack without using a market-data search request.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Symbol</th><th>Company</th><th>Exchange</th><th>Currency</th><th></th></tr></thead><tbody>
+        ${saved.map(stock => `<tr><td class="sym">${esc(stock.symbol)}</td><td>${esc(stock.name)}</td><td>${esc(stock.exchange || '')}</td><td>${esc(stock.currency || '')}</td>
+        <td><button class="btn btn-primary btn-sm" data-action="detail" data-symbol="${esc(stock.symbol)}">View details</button></td></tr>`).join('')}</tbody></table></div></section>`
+        : `<section class="panel"><h2>Previously saved stocks</h2>${empty('No stocks are saved yet. Search for a ticker above to add it to the catalog.')}</section>`;
       return `${head('Find stocks', 'Search by ticker symbol or company name.')}
         <section class="panel"><form class="inline-form" data-form="search"><div class="field"><label for="q">Ticker or company</label>
         <input class="form-control" id="q" name="q" placeholder="AAPL" required autocomplete="off"></div><button class="btn btn-primary" type="submit">Search</button></form></section>
-        <div id="results"></div><div id="detail"></div>`;
+        <div id="results"></div><div id="detail"></div>${savedHtml}`;
     },
 
     async watchlist() {

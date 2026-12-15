@@ -27,6 +27,12 @@ class StockRepository:
     def get_stock(self, symbol):
         return self.stocks.find_one({"symbol": str(symbol).strip().upper()})
 
+    def list_stocks(self):
+        return list(self.stocks.find(
+            {},
+            {"_id": 0, "symbol": 1, "name": 1, "exchange": 1, "currency": 1},
+        ).sort("symbol", 1))
+
     def save_snapshot(self, symbol, price, market_time, source):
         now = utcnow()
         doc = {

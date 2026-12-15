@@ -46,6 +46,31 @@ def test_stock_search_details_and_refresh(real_app, real_client):
     assert refreshed.get_json()["triggered_alerts"] == []
 
 
+def test_saved_stock_catalog_is_sorted_and_does_not_call_provider(real_app, real_client, monkeypatch):
+    real_app.extensions["stock_repository"].upsert_stock({
+        "symbol": "ZZZ",
+        "name": "Last alphabetically",
+        "currency": "USD",
+    })
+    real_app.extensions["stock_repository"].upsert_stock({
+        "symbol": "AAA",
+        "name": "First alphabetically",
+        "currency": "EUR",
+    })
+
+    def provider_must_not_be_called(*args, **kwargs):
+        raise AssertionError("Catalog listing must only read saved stock metadata.")
+
+    monkeypatch.setattr(
+        real_app.extensions["stock_provider"], "search_stocks", provider_must_not_be_called
+    )
+    response = real_client.get("/api/stocks/catalog")
+
+    assert response.status_code == 200
+    assert [stock["symbol"] for stock in response.get_json()["stocks"]] == ["AAA", "ZZZ"]
+    assert response.get_json()["stocks"][0]["currency"] == "EUR"
+
+
 def test_refresh_includes_provider_reason_when_falling_back_to_cached_price(
     real_app, real_client, monkeypatch
 ):
