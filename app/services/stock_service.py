@@ -57,6 +57,9 @@ class StockService:
             self.repository.upsert_stock(item)
         return results
 
+    def catalog(self):
+        return self.repository.list_stocks()
+
     def get_details(self, symbol):
         symbol = str(symbol or "").strip().upper()
         if not symbol:

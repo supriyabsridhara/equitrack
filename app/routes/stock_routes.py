@@ -30,6 +30,11 @@ def search_stocks():
         return jsonify({"error": str(exc)}), 503
 
 
+@stock_bp.get("/catalog")
+def stock_catalog():
+    return jsonify({"stocks": serialize(_service().catalog())})
+
+
 @stock_bp.get("/<symbol>")
 def stock_details(symbol):
     try:
