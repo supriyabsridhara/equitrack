@@ -60,6 +60,10 @@ python -m pytest -v
 flake8 app tests dev
 ```
 
+GitHub Actions runs lint and the pytest suite on pull requests and pushes to
+`main`. Pull-request checks run without live market-data credentials; test
+reports are uploaded as workflow artifacts.
+
 ## Docker
 ```bash
 cp .env.example .env     # set SECRET_KEY; add provider and optional Google credentials
