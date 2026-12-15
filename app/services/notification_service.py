@@ -36,8 +36,8 @@ class NotificationService:
     def unread_count(self, user_id):
         return self.repo.count_unread(user_id)
 
-    def mark_read(self, notification_id):
-        return self.repo.mark_read(notification_id)
+    def mark_read(self, notification_id, user_id=None):
+        return self.repo.mark_read(notification_id, user_id)
 
     def mark_all_read(self, user_id):
         return self.repo.mark_all_read(user_id)

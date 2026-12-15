@@ -30,6 +30,14 @@ def create_app(test_config=None, db=None, provider=None):
         DEFAULT_USER_ID=os.getenv("DEFAULT_USER_ID", "local-user"),
         DEFAULT_CURRENCY=os.getenv("DEFAULT_CURRENCY", "INR"),
         MONGODB_URI=os.getenv("MONGODB_URI", "mongodb://localhost:27017/equitrack"),
+        SECRET_KEY=os.getenv("SECRET_KEY"),
+        GOOGLE_CLIENT_ID=os.getenv("GOOGLE_CLIENT_ID"),
+        GOOGLE_CLIENT_SECRET=os.getenv("GOOGLE_CLIENT_SECRET"),
+        GOOGLE_REDIRECT_URI=os.getenv(
+            "GOOGLE_REDIRECT_URI", "http://localhost:5001/auth/google/callback"
+        ),
+        SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false").lower()
+        in {"1", "true", "yes"},
         ALPHA_VANTAGE_API_KEY=os.getenv("ALPHA_VANTAGE_API_KEY"),
         ENABLE_PRICE_OVERRIDE=os.getenv("ENABLE_PRICE_OVERRIDE", "false").lower() in {"1", "true", "yes"},
         STOCK_DATA_PROVIDER=os.getenv("STOCK_DATA_PROVIDER", "auto").lower(),

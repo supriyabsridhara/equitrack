@@ -2,7 +2,9 @@ import mongomock
 import pytest
 
 from app import create_app
+from app.providers.alpha_vantage_provider import StockDataError
 from app.providers.mock_stock_data_provider import MockStockDataProvider
+from app.utils.mongo_utils import utcnow
 
 
 @pytest.fixture
@@ -42,6 +44,50 @@ def test_stock_search_details_and_refresh(real_app, real_client):
     assert refreshed.status_code == 200
     assert refreshed.get_json()["last_price"] == 1650
     assert refreshed.get_json()["triggered_alerts"] == []
+
+
+def test_refresh_includes_provider_reason_when_falling_back_to_cached_price(
+    real_app, real_client, monkeypatch
+):
+    repository = real_app.extensions["stock_repository"]
+    repository.upsert_stock({"symbol": "AAPL", "name": "Apple Inc.", "currency": "USD"})
+    repository.save_snapshot("AAPL", 150, utcnow(), "Alpha Vantage")
+
+    def provider_limit(*args, **kwargs):
+        raise StockDataError("Alpha Vantage: daily request limit exceeded")
+
+    monkeypatch.setattr(
+        real_app.extensions["stock_provider"], "get_latest_price", provider_limit
+    )
+    response = real_client.post("/api/stocks/AAPL/refresh")
+
+    assert response.status_code == 200
+    assert response.get_json()["cached"] is True
+    assert "daily request limit exceeded" in response.get_json()["warning"]
+
+
+def test_each_mock_stock_can_search_refresh_and_trigger_alert(real_client):
+    for symbol in MockStockDataProvider.STOCKS:
+        search = real_client.get("/api/stocks", query_string={"q": symbol}).get_json()
+        assert any(result["symbol"] == symbol for result in search["results"])
+
+        details = real_client.get(f"/api/stocks/{symbol}").get_json()
+        target = details["last_price"] + 1
+        alert = real_client.post(
+            "/api/alerts",
+            json={"stock_symbol": symbol, "condition": "ABOVE", "target_price": target},
+        )
+        assert alert.status_code == 201
+
+        refreshed = real_client.post(
+            f"/api/stocks/{symbol}/refresh",
+            json={"price": target + 1},
+        ).get_json()
+        assert len(refreshed["triggered_alerts"]) == 1
+        assert refreshed["triggered_alerts"][0]["stock_symbol"] == symbol
+
+    notifications = real_client.get("/api/notifications").get_json()["notifications"]
+    assert len(notifications) == len(MockStockDataProvider.STOCKS)
 
 
 def test_watchlist_duplicate_is_database_enforced(real_client):

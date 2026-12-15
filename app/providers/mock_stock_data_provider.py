@@ -16,6 +16,10 @@ class MockStockDataProvider(StockDataProvider):
         "TCS": {"name": "Tata Consultancy Services", "exchange": "NSE", "currency": "INR", "price": 3200.0},
         "RELIANCE": {"name": "Reliance Industries", "exchange": "NSE", "currency": "INR", "price": 1450.0},
         "MSFT": {"name": "Microsoft Corporation", "exchange": "NASDAQ", "currency": "USD", "price": 425.0},
+        "AMZN": {"name": "Amazon.com Inc.", "exchange": "NASDAQ", "currency": "USD", "price": 220.0},
+        "GOOGL": {"name": "Alphabet Inc.", "exchange": "NASDAQ", "currency": "USD", "price": 180.0},
+        "NVDA": {"name": "NVIDIA Corporation", "exchange": "NASDAQ", "currency": "USD", "price": 140.0},
+        "TSLA": {"name": "Tesla Inc.", "exchange": "NASDAQ", "currency": "USD", "price": 350.0},
     }
 
     def __init__(self, catalog=None, rng=None):
@@ -77,6 +81,9 @@ class MockStockDataProvider(StockDataProvider):
         self._prices[symbol] = price
         return {
             "symbol": symbol,
+            "name": self.catalog[symbol]["name"],
+            "exchange": self.catalog[symbol]["exchange"],
+            "currency": self.catalog[symbol]["currency"],
             "price": price,
             "previous_close": previous,
             "market_time": now,

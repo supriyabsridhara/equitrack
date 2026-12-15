@@ -12,31 +12,33 @@ class PortfolioService:
         self.stock_service = stock_service
         self.user_id = user_id
 
-    def buy(self, symbol, quantity, price):
+    def buy(self, symbol, quantity, price, user_id=None):
+        owner_id = user_id or self.user_id
         symbol = self._validate_symbol(symbol)
         quantity = self._validate_quantity(quantity)
         price = self._validate_price(price)
         if not self.stock_service.symbol_exists(symbol):
             raise PortfolioValidationError(f"Unknown stock symbol: {symbol}.")
 
-        holding = self.holdings.get(self.user_id, symbol)
+        holding = self.holdings.get(owner_id, symbol)
         old_quantity = int(holding["quantity"]) if holding else 0
         old_cost = float(holding["total_cost_basis"]) if holding else 0.0
         realized = float(holding["realized_profit_loss"]) if holding else 0.0
         new_quantity = old_quantity + quantity
         new_cost = old_cost + quantity * price
         average = new_cost / new_quantity
-        self.holdings.save(self.user_id, symbol, new_quantity, average, new_cost, realized)
-        return self.transaction_repo.create(self.user_id, symbol, "BUY", quantity, price)
+        self.holdings.save(owner_id, symbol, new_quantity, average, new_cost, realized)
+        return self.transaction_repo.create(owner_id, symbol, "BUY", quantity, price)
 
-    def sell(self, symbol, quantity, price):
+    def sell(self, symbol, quantity, price, user_id=None):
+        owner_id = user_id or self.user_id
         symbol = self._validate_symbol(symbol)
         quantity = self._validate_quantity(quantity)
         price = self._validate_price(price)
         if not self.stock_service.symbol_exists(symbol):
             raise PortfolioValidationError(f"Unknown stock symbol: {symbol}.")
 
-        holding = self.holdings.get(self.user_id, symbol)
+        holding = self.holdings.get(owner_id, symbol)
         if not holding:
             raise PortfolioValidationError(f"You do not own any shares of {symbol}.")
         owned = int(holding["quantity"])
@@ -53,17 +55,18 @@ class PortfolioService:
         remaining = owned - quantity
         remaining_cost = 0.0 if remaining == 0 else old_cost - average * quantity
         remaining_average = remaining_cost / remaining if remaining else 0.0
-        self.holdings.save(self.user_id, symbol, remaining, remaining_average,
+        self.holdings.save(owner_id, symbol, remaining, remaining_average,
                            remaining_cost, realized)
         return self.transaction_repo.create(
-            self.user_id, symbol, "SELL", quantity, price, trade_realized
+            owner_id, symbol, "SELL", quantity, price, trade_realized
         )
 
-    def summary(self):
+    def summary(self, user_id=None):
+        owner_id = user_id or self.user_id
         holdings = []
         total_invested = 0.0
         current_value = 0.0
-        for holding in self.holdings.list(self.user_id):
+        for holding in self.holdings.list(owner_id):
             symbol = holding["symbol"]
             quantity = int(holding["quantity"])
             cost = float(holding["total_cost_basis"])
@@ -92,7 +95,7 @@ class PortfolioService:
             current_value += value
 
         unrealized = round(current_value - total_invested, 4)
-        realized = self.holdings.realized_profit_loss(self.user_id)
+        realized = self.holdings.realized_profit_loss(owner_id)
         return_percentage = round(unrealized / total_invested * 100, 2) if total_invested else 0.0
         return {
             "holdings": holdings,
@@ -105,8 +108,8 @@ class PortfolioService:
             },
         }
 
-    def transactions(self):
-        return self.transaction_repo.list(self.user_id)
+    def transactions(self, user_id=None):
+        return self.transaction_repo.list(user_id or self.user_id)
 
     @staticmethod
     def _validate_symbol(value):
