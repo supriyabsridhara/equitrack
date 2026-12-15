@@ -52,11 +52,15 @@ pipeline {
                 expression { env.BRANCH_NAME == 'main' || env.GIT_BRANCH in ['origin/main', 'main'] }
             }
             steps {
-                // Secret is created from a Jenkins credential, so the API key never touches Git or the image.
-                withCredentials([string(credentialsId: 'alpha-vantage-key', variable: 'AV_KEY')]) {
+                // Secrets are injected from Jenkins credentials and never enter Git or the image.
+                withCredentials([
+                    string(credentialsId: 'alpha-vantage-key', variable: 'AV_KEY'),
+                    string(credentialsId: 'equitrack-secret-key', variable: 'APP_SECRET_KEY')
+                ]) {
                     sh '''
                         kubectl create secret generic equitrack-secrets \
                           --from-literal=ALPHA_VANTAGE_API_KEY="$AV_KEY" \
+                          --from-literal=SECRET_KEY="$APP_SECRET_KEY" \
                           --from-literal=MONGODB_URI="mongodb://mongo:27017/equitrack" \
                           --dry-run=client -o yaml | kubectl apply -f -
                     '''

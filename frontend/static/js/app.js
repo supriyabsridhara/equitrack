@@ -12,12 +12,50 @@
   const sign = n => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
   const signed = (n, cur) => (num(n) === null ? '-' : `${n > 0 ? '+' : n < 0 ? '-' : ''}${money(Math.abs(n), cur)}`);
   const pct = n => (num(n) === null ? '-' : `${n > 0 ? '+' : ''}${Number(n).toFixed(2)}%`);
+  const currencyTotals = (holdings, selector) => holdings.reduce((totals, holding) => {
+    const currency = holding.s.currency || 'INR';
+    totals[currency] = (totals[currency] || 0) + (num(selector(holding)) || 0);
+    return totals;
+  }, {});
+  const portfolioMoney = (holdings, selector, signedValue = false) => {
+    const totals = currencyTotals(holdings, selector);
+    const currencies = Object.entries(totals);
+    if (currencies.length <= 1) {
+      const [currency, value] = currencies[0] || ['INR', 0];
+      return signedValue ? signed(value, currency) : money(value, currency);
+    }
+    return `<span class="currency-breakdown">${currencies.map(([currency, value]) =>
+      `<span><small>${esc(currency)}</small> ${signedValue ? signed(value, currency) : money(value, currency)}</span>`
+    ).join('')}</span>`;
+  };
+  const portfolioReturns = holdings => {
+    const invested = currencyTotals(holdings, holding => holding.cost);
+    const unrealized = currencyTotals(holdings, holding => holding.unrealized);
+    const currencies = Object.keys(invested);
+    if (currencies.length <= 1) {
+      const currency = currencies[0];
+      const amount = currency ? invested[currency] : 0;
+      return pct(amount ? (unrealized[currency] || 0) / amount * 100 : 0);
+    }
+    return `<span class="currency-breakdown">${currencies.map(currency => {
+      const amount = invested[currency] || 0;
+      const result = amount ? (unrealized[currency] || 0) / amount * 100 : 0;
+      return `<span><small>${esc(currency)}</small> ${pct(result)}</span>`;
+    }).join('')}</span>`;
+  };
   const when = ts => (ts ? new Date(ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'time unknown');
   const list = (d, ...keys) => (Array.isArray(d) ? d : keys.map(k => d && d[k]).find(Array.isArray) || []);
   const idOf = o => o._id || o.id;
 
   async function api(path, { method = 'GET', body } = {}) {
-    const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const headers = { 'Content-Type': 'application/json' };
+    if (method !== 'GET') {
+      const csrfResponse = await fetch('/auth/csrf', { cache: 'no-store' });
+      const csrfData = await csrfResponse.json();
+      if (!csrfResponse.ok || !csrfData.csrf_token) throw new Error('Unable to verify this request. Reload and try again.');
+      headers['X-CSRFToken'] = csrfData.csrf_token;
+    }
+    const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     let data = null;
     try { data = await res.json(); } catch (_) { /* non-JSON body */ }
     if (!res.ok) throw new Error((data && (data.error || data.message)) || `Request failed (${res.status}). Try again.`);
@@ -127,10 +165,10 @@
       const [pf, wl, al, nt] = await Promise.allSettled([loadPortfolio(), loadWatchlist(), loadAlerts(), loadNotifications()]);
       const active = al.status === 'fulfilled' ? al.value.filter(a => !a.is_triggered) : [];
       const hero = settled(pf, p => `<section class="panel hero" aria-label="Portfolio summary"><div class="hero-main"><div class="label">Portfolio value</div>
-        <div class="value">${money(p.value)}</div><div class="${sign(p.unrealized)}">${signed(p.unrealized)} (${pct(p.ret)})</div></div>
-        <div class="hero-stats"><div class="stat"><div class="label">Total invested</div><div class="value">${money(p.invested)}</div></div>
-        <div class="stat"><div class="label">Unrealized profit/loss</div><div class="value ${sign(p.unrealized)}">${signed(p.unrealized)}</div></div>
-        <div class="stat"><div class="label">Realized profit/loss</div><div class="value ${sign(p.realized)}">${signed(p.realized)}</div></div>
+        <div class="value">${portfolioMoney(p.holdings, h => h.value)}</div><div class="${sign(p.unrealized)}">${portfolioMoney(p.holdings, h => h.unrealized, true)} (${portfolioReturns(p.holdings)})</div></div>
+        <div class="hero-stats"><div class="stat"><div class="label">Total invested</div><div class="value">${portfolioMoney(p.holdings, h => h.cost)}</div></div>
+        <div class="stat"><div class="label">Unrealized profit/loss</div><div class="value ${sign(p.unrealized)}">${portfolioMoney(p.holdings, h => h.unrealized, true)}</div></div>
+        <div class="stat"><div class="label">Realized profit/loss</div><div class="value ${sign(p.realized)}">${portfolioMoney(p.holdings, h => h.realized, true)}</div></div>
         <div class="stat"><div class="label">Active alerts</div><div class="value">${active.length}</div></div></div></section>`);
       const wlHtml = settled(wl, items => (items.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Stock</th><th>Price</th><th class="num">Change</th></tr></thead><tbody>
         ${items.map(i => `<tr><td class="sym">${esc(i.s.symbol)}<span class="sub">${esc(i.s.name)}</span></td><td>${priceCell(i.s)}</td><td class="num">${change(i.s)}</td></tr>`).join('')}</tbody></table></div>`
@@ -167,8 +205,8 @@
       const p = await loadPortfolio();
       const stat = (l, v, c = '') => `<div class="stat"><div class="label">${l}</div><div class="value ${c}">${v}</div></div>`;
       return `${head('Portfolio', 'Virtual holdings valued at the latest prices you have refreshed.')}
-        <section class="panel hero"><div class="hero-main"><div class="label">Current value</div><div class="value">${money(p.value)}</div><div class="${sign(p.unrealized)}">${pct(p.ret)} return</div></div>
-        <div class="hero-stats">${stat('Total invested', money(p.invested))}${stat('Unrealized profit/loss', signed(p.unrealized), sign(p.unrealized))}${stat('Realized profit/loss', signed(p.realized), sign(p.realized))}</div></section>
+        <section class="panel hero"><div class="hero-main"><div class="label">Current value</div><div class="value">${portfolioMoney(p.holdings, h => h.value)}</div><div class="${sign(p.unrealized)}">${portfolioReturns(p.holdings)} return</div></div>
+        <div class="hero-stats">${stat('Total invested', portfolioMoney(p.holdings, h => h.cost))}${stat('Unrealized profit/loss', portfolioMoney(p.holdings, h => h.unrealized, true), sign(p.unrealized))}${stat('Realized profit/loss', portfolioMoney(p.holdings, h => h.realized, true), sign(p.realized))}</div></section>
         <section class="panel"><h2>Record a transaction</h2>${tradeForm({})}${symbolList()}</section>
         <section class="panel"><h2>Holdings</h2>${p.holdings.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Stock</th><th class="num">Shares</th><th class="num">Average cost</th><th>Latest price</th><th class="num">Value</th><th class="num">Unrealized</th><th class="num">Realized</th><th></th></tr></thead><tbody>
         ${p.holdings.map(h => `<tr><td class="sym">${esc(h.symbol)}</td><td class="num">${h.qty}</td><td class="num">${money(h.avg, h.s.currency)}</td><td>${priceCell(h.s)}</td>
@@ -237,6 +275,10 @@
   }
 
   const actions = {
+    async logout() {
+      await api('/auth/logout', { method: 'POST' });
+      window.location.assign('/auth/login');
+    },
     async detail(b) { await showDetail(b.dataset.symbol); },
     async refresh(b) {
       const data = await api(`/api/stocks/${encodeURIComponent(b.dataset.symbol)}/refresh`, { method: 'POST' });
@@ -330,6 +372,11 @@
   }
 
   window.addEventListener('hashchange', () => render());
+  api('/auth/me').then(account => {
+    if (account.demo) $('#account-panel').hidden = true;
+    else $('#account-name').textContent = account.display_name;
+  })
+    .catch(() => window.location.assign('/auth/login'));
   render().then(pollNotifications);
   setInterval(pollNotifications, 20000);
 })();

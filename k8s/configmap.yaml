@@ -8,3 +8,5 @@ data:
   DEFAULT_CURRENCY: "INR"
   STOCK_DATA_PROVIDER: "mock"
   ENABLE_PRICE_OVERRIDE: "true"
+  SESSION_COOKIE_SECURE: "false"
+  GOOGLE_REDIRECT_URI: "http://localhost:5001/auth/google/callback"

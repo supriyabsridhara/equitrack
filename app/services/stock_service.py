@@ -27,10 +27,20 @@ class StockService:
         symbol = str(symbol or "").strip().upper()
         if not symbol:
             return False
+        stored = self.repository.get_stock(symbol)
+        if stored:
+            return True
         if hasattr(self.provider, "symbol_exists"):
-            return bool(self.provider.symbol_exists(symbol))
+            exists = bool(self.provider.symbol_exists(symbol))
+            if exists:
+                self.repository.upsert_stock(self.provider.get_stock_details(symbol))
+            return exists
         try:
-            return self.provider.get_stock_details(symbol) is not None
+            details = self.provider.get_stock_details(symbol)
+            if details is None:
+                return False
+            self.repository.upsert_stock(details)
+            return True
         except (LookupError, StockDataError):
             return False
 
@@ -73,13 +83,19 @@ class StockService:
         market_time = data.get("market_time") or utcnow()
         source = data.get("source") or "Unknown"
         snapshot = self.repository.save_snapshot(symbol, price, market_time, source)
-        details = self.provider.get_stock_details(symbol)
+        stored = self.repository.get_stock(symbol) or {}
+        details = {
+            "symbol": symbol,
+            "name": data.get("name") or stored.get("name") or symbol,
+            "exchange": data.get("exchange") or stored.get("exchange") or "",
+            "currency": data.get("currency") or stored.get("currency") or "INR",
+        }
         self.repository.upsert_stock(details)
         return {
             "symbol": symbol,
-            "name": details.get("name"),
-            "exchange": details.get("exchange"),
-            "currency": details.get("currency"),
+            "name": details["name"],
+            "exchange": details["exchange"],
+            "currency": details["currency"],
             "last_price": price,
             "previous_close": data.get("previous_close"),
             "price_timestamp": snapshot["market_time"],

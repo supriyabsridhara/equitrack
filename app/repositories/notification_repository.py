@@ -26,11 +26,14 @@ class NotificationRepository:
     def count_unread(self, user_id):
         return self.col.count_documents({"user_id": user_id, "is_read": False})
 
-    def mark_read(self, notification_id):
+    def mark_read(self, notification_id, user_id=None):
         oid = to_object_id(notification_id)
         if not oid:
             return False
-        return self.col.update_one({"_id": oid}, {"$set": {"is_read": True}}).matched_count > 0
+        query = {"_id": oid}
+        if user_id is not None:
+            query["user_id"] = user_id
+        return self.col.update_one(query, {"$set": {"is_read": True}}).matched_count > 0
 
     def mark_all_read(self, user_id):
         return self.col.update_many({"user_id": user_id, "is_read": False},

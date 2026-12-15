@@ -1,5 +1,6 @@
 """REST endpoints for notifications."""
 from flask import Blueprint, current_app, jsonify, request
+from flask_login import current_user
 
 from app.services.alert_service import AlertNotFoundError
 from app.utils.mongo_utils import serialize
@@ -12,7 +13,9 @@ def _svc():
 
 
 def _user():
-    return current_app.extensions["alert_service"].user_id
+    if current_user.is_authenticated:
+        return current_user.get_id()
+    return current_app.config.get("DEFAULT_USER_ID", "local-user")
 
 
 @notifications_bp.get("")
@@ -24,7 +27,7 @@ def list_notifications():
 
 @notifications_bp.post("/<notification_id>/read")
 def mark_read(notification_id):
-    if not _svc().mark_read(notification_id):
+    if not _svc().mark_read(notification_id, _user()):
         raise AlertNotFoundError("Notification not found.")
     return jsonify({"id": notification_id, "is_read": True})
 

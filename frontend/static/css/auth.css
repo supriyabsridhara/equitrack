@@ -1,0 +1,15 @@
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; }
+.auth-card { width: min(100%, 430px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: clamp(1.5rem, 5vw, 2.25rem); box-shadow: 0 12px 40px rgba(22,32,46,.08); }
+.auth-brand { color: var(--accent-dark); font-size: 1.25rem; font-weight: 800; text-decoration: none; }
+.auth-card h1 { margin-top: 1.25rem; }
+.auth-form { display: grid; gap: .55rem; margin-top: 1.25rem; }
+.auth-form label { margin-top: .35rem; font-size: .85rem; font-weight: 700; }
+.auth-form .btn { margin-top: .65rem; padding: .65rem 1rem; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; color: var(--ink-soft); font-size: .8rem; }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.google-button { padding: .65rem 1rem; }
+.google-button:disabled { opacity: .6; cursor: not-allowed; }
+.auth-footer, .auth-note { margin: 1.1rem 0 0; text-align: center; font-size: .88rem; }
+.auth-footer a { font-weight: 700; color: var(--accent-dark); }
+.auth-note { color: var(--ink-soft); }

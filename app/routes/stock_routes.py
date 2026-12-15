@@ -1,4 +1,5 @@
 from flask import Blueprint, current_app, jsonify, request
+from flask_login import current_user
 
 from app.integration import notify_price_update
 from app.providers.alpha_vantage_provider import StockDataError
@@ -41,7 +42,9 @@ def stock_details(symbol):
     except StockDataError as exc:
         cached = _service().cached_stock(symbol)
         if cached:
-            cached["warning"] = "The live provider is unavailable. Showing the most recent saved price."
+            cached["warning"] = (
+                f"{exc} Showing the most recent saved price."
+            )
             return jsonify(serialize(cached))
         return jsonify({"error": str(exc)}), 503
 
@@ -67,7 +70,9 @@ def refresh_stock(symbol):
         cached = service.cached_stock(symbol)
         if cached:
             cached["cached"] = True
-            cached["warning"] = "The live provider is unavailable. Showing the most recent saved price."
+            cached["warning"] = (
+                f"{exc} Showing the most recent saved price."
+            )
             return jsonify(serialize(cached)), 200
         return jsonify({"error": str(exc)}), 503
     except Exception as exc:
@@ -82,6 +87,8 @@ def refresh_stock(symbol):
         previous,
         details["data_source"],
         details["price_timestamp"],
+        current_user.get_id() if current_user.is_authenticated
+        else current_app.config.get("DEFAULT_USER_ID", "local-user"),
     )
     details["triggered_alerts"] = triggered
     return jsonify(serialize(details))

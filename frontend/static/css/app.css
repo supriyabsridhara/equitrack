@@ -25,6 +25,9 @@ h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .75rem; }
 .nav-list a.active { background: #fff; color: var(--ink); }
 .badge-unread { background: var(--loss); color: #fff; border-radius: 999px; font-size: .72rem; padding: .05rem .5rem; }
 .side-note { font-size: .78rem; color: #8c98ad; padding: 0 .75rem; margin: 1rem 0 0; }
+.account-panel { display: grid; gap: .45rem; padding: .8rem .75rem 0; border-top: 1px solid rgba(255,255,255,.15); margin-top: .8rem; }
+.account-name { color: #fff; font-size: .84rem; font-weight: 700; overflow-wrap: anywhere; }
+.account-signout { border-color: rgba(255,255,255,.3); justify-self: start; }
 main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1180px; width: 100%; }
 
 .page-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.5rem; }
@@ -42,6 +45,10 @@ main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1180px; width: 10
 .stat .value { font-size: 1.3rem; font-weight: 700; }
 .gain { color: var(--gain); } .loss { color: var(--loss); }
 .hero-main .gain { color: #5fd49a; } .hero-main .loss { color: #ff8f85; }
+.currency-breakdown { display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
+.currency-breakdown > span { white-space: nowrap; }
+.currency-breakdown small { font-size: .7em; color: var(--ink-soft); }
+.hero-main .currency-breakdown small { color: #aeb9cc; }
 
 .table { --bs-table-bg: transparent; margin: 0; font-size: .92rem; }
 .table th { font-weight: 600; color: var(--ink-soft); font-size: .82rem; white-space: nowrap; }
@@ -60,6 +67,8 @@ main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1180px; width: 10
   --bs-btn-hover-border-color: var(--accent-dark); --bs-btn-active-bg: var(--accent-dark); --bs-btn-active-border-color: var(--accent-dark); }
 .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
 .btn-ghost:hover { background: var(--paper); }
+.account-signout.btn-ghost { color: #fff; }
+.account-signout.btn-ghost:hover { color: #fff; background: rgba(255,255,255,.08); }
 .btn-danger-ghost { background: transparent; border: 1px solid var(--line); color: var(--loss); }
 .form-control, .form-select { font-size: .92rem; }
 .inline-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }

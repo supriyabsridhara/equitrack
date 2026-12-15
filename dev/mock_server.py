@@ -12,10 +12,12 @@ import mongomock
 from flask import Flask, jsonify, request
 
 from app.integration import init_alerts_and_ui, notify_price_update
+from app.providers.mock_stock_data_provider import MockStockDataProvider
 
-STOCKS = {"AAPL": ("Apple Inc.", "NASDAQ", "USD", 185.50), "INFY": ("Infosys Ltd", "NSE", "INR", 1620.0),
-          "TCS": ("Tata Consultancy Services", "NSE", "INR", 3200.0),
-          "RELIANCE": ("Reliance Industries", "NSE", "INR", 1450.0)}
+STOCKS = {
+    symbol: (stock["name"], stock["exchange"], stock["currency"], stock["price"])
+    for symbol, stock in MockStockDataProvider.STOCKS.items()
+}
 
 
 def _now():
@@ -24,6 +26,7 @@ def _now():
 
 def create_mock_app(db=None):
     app = Flask(__name__)
+    app.config.update(TESTING=True, LOGIN_DISABLED=True)
     db = db if db is not None else mongomock.MongoClient()["equitrack"]
     for sym, (name, exch, cur, _) in STOCKS.items():
         db.stocks.update_one({"symbol": sym}, {"$set": {"name": name, "currency": cur}}, upsert=True)

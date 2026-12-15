@@ -18,12 +18,17 @@ services:
       - "5001:5000"
     environment:
       MONGODB_URI: mongodb://mongo:27017/equitrack
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:5001/auth/google/callback}
       ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY:-}
       FLASK_ENV: production
       DEFAULT_USER_ID: local-user
       DEFAULT_CURRENCY: INR
-      STOCK_DATA_PROVIDER: mock
-      ENABLE_PRICE_OVERRIDE: "true"
+      STOCK_DATA_PROVIDER: ${STOCK_DATA_PROVIDER:-mock}
+      ENABLE_PRICE_OVERRIDE: ${ENABLE_PRICE_OVERRIDE:-true}
     depends_on:
       mongo:
         condition: service_healthy

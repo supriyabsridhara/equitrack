@@ -7,6 +7,7 @@ import logging
 
 from flask import current_app
 
+from app.auth import init_auth
 from app.events.event_dispatcher import EventDispatcher
 from app.events.events import PriceFallsBelowThresholdEvent, StockPriceIncreasedEvent
 from app.repositories.alert_repository import AlertRepository
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 def init_alerts_and_ui(app, db=None, symbol_validator=None):
     db = db if db is not None else app.extensions["mongo_db"]
     app.extensions["mongo_db"] = db
+    init_auth(app, db)
     user_id = app.config.get("DEFAULT_USER_ID", "local-user")
 
     def currency_lookup(symbol):
@@ -48,7 +50,9 @@ def init_alerts_and_ui(app, db=None, symbol_validator=None):
     return app
 
 
-def notify_price_update(symbol, price, previous_price=None, source=None, occurred_at=None):
+def notify_price_update(
+    symbol, price, previous_price=None, source=None, occurred_at=None, user_id=None
+):
     """Hook for StockService.refresh_price(): evaluate alerts after a fresh price was saved.
 
     Returns a JSON-safe list of the notifications created. Never raises, so a problem in the
@@ -58,7 +62,9 @@ def notify_price_update(symbol, price, previous_price=None, source=None, occurre
     if service is None:
         return []
     try:
-        return serialize(service.evaluate(symbol, price, previous_price, source, occurred_at))
+        return serialize(service.evaluate(
+            symbol, price, previous_price, source, occurred_at, user_id=user_id
+        ))
     except Exception:  # noqa: BLE001
         logger.exception("Alert evaluation failed for %s", symbol)
         return []

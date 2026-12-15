@@ -1,5 +1,7 @@
 """End-to-end demo flow against the mock backend + serving of the UI and probes."""
 
+from app.providers.mock_stock_data_provider import MockStockDataProvider
+
 
 def test_ui_and_probes_are_served(mock_client):
     page = mock_client.get("/")
@@ -8,6 +10,13 @@ def test_ui_and_probes_are_served(mock_client):
     assert mock_client.get("/assets/css/app.css").status_code == 200
     assert mock_client.get("/health").get_json()["status"] == "ok"
     assert mock_client.get("/ready").status_code == 200
+
+
+def test_standalone_mock_server_uses_full_mock_catalog(mock_client):
+    for symbol in MockStockDataProvider.STOCKS:
+        response = mock_client.get("/api/stocks", query_string={"q": symbol})
+        assert response.status_code == 200
+        assert any(row["symbol"] == symbol for row in response.get_json()["results"])
 
 
 def test_tc20_refresh_response_carries_source_and_timestamp(mock_client):

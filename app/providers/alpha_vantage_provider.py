@@ -22,6 +22,7 @@ class AlphaVantageProvider(StockDataProvider):
     def __init__(self, api_key=None, session=None):
         self.api_key = api_key or os.getenv("ALPHA_VANTAGE_API_KEY")
         self.session = session or requests.Session()
+        self._stock_metadata = {}
 
     def _get(self, params):
         if not self.api_key:
@@ -39,8 +40,14 @@ class AlphaVantageProvider(StockDataProvider):
 
         if "Error Message" in data:
             raise SymbolNotFoundError(str(data["Error Message"]))
-        if "Note" in data or "Information" in data:
-            raise StockDataError("The stock market provider rate limit was reached. Please try again later.")
+        provider_message = data.get("Note") or data.get("Information")
+        if provider_message:
+            message = str(provider_message).strip()
+            if self.api_key:
+                message = message.replace(self.api_key, "[redacted]")
+            if len(message) > 500:
+                message = message[:497] + "..."
+            raise StockDataError(f"Alpha Vantage: {message}")
         return data
 
     @staticmethod
@@ -74,14 +81,17 @@ class AlphaVantageProvider(StockDataProvider):
                 "exchange": match.get("4. region") or match.get("3. type") or "",
                 "currency": match.get("8. currency") or "USD",
             })
+            self._stock_metadata[symbol] = results[-1]
         return results
 
     def get_stock_details(self, symbol):
         symbol = str(symbol or "").strip().upper()
         if not symbol:
             raise SymbolNotFoundError("Enter a valid stock symbol.")
-        search = self.search_stocks(symbol)
-        match = next((item for item in search if item["symbol"] == symbol), None)
+        match = self._stock_metadata.get(symbol)
+        if match is None:
+            search = self.search_stocks(symbol)
+            match = next((item for item in search if item["symbol"] == symbol), None)
         quote = self._get({"function": "GLOBAL_QUOTE", "symbol": symbol})
         row = quote.get("Global Quote") or {}
         price = self._number(row.get("05. price"))
@@ -106,6 +116,9 @@ class AlphaVantageProvider(StockDataProvider):
         details = self.get_stock_details(symbol)
         return {
             "symbol": details["symbol"],
+            "name": details["name"],
+            "exchange": details["exchange"],
+            "currency": details["currency"],
             "price": details["last_price"],
             "previous_close": details["previous_close"],
             "market_time": details["price_timestamp"],
